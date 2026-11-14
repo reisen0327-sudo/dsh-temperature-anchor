@@ -1,0 +1,15 @@
+# Bundle patch layer. The row loads ./index.js as a plain Cordis Host plugin;
+# the package's `dsh.client` declaration makes the web app load ./client.js as
+# the browser half. Tune every field from this row's `config` in the profile
+# patch or from Settings; nothing else has to change.
+- insert:
+    - id: temperature-anchor
+      name: '@local/dsh-temperature-anchor'
+      config:
+        enabled: true
+        applyToSubagents: false
+        minConfidence: 3
+        temperatureLow: 0.2
+        temperatureLowPlus: 0.25
+        temperatureMid: 0.55
+        temperatureHigh: 0.9

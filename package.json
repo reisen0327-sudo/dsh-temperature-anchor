@@ -1,0 +1,43 @@
+{
+  "name": "@local/dsh-temperature-anchor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Anchor one Session's sampling temperature from its first user turn and show it beside the conversation title.",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md"
+  ],
+  "dependencies": {
+    "@deepseek-ai/cosmokit": "~1.9.0",
+    "@deepseek-ai/schemastery": "3.19.0",
+    "@standard-schema/spec": "^1.1.0",
+    "zod": "4.6.6"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "title": "Temperature Anchor",
+  "description": "Anchors a session's sampling temperature from its first user turn and shows the value beside the conversation title."
+}
