@@ -1,5 +1,7 @@
 # 温度锚定（Temperature Anchor）
 
+[English](README.md) | 中文
+
 按**每个会话的第一轮聊天内容**锚定采样 `temperature`，并在对话标题旁显示当前值。形态是 DeepSeek
 Harness 组合包：Host 侧插件负责请求决策，Client 侧插件负责渲染徽标。
 
@@ -11,6 +13,14 @@ Harness 组合包：Host 侧插件负责请求决策，Client 侧插件负责渲
 | 扩展点 | `agent/request`（waterfall）、`agent/pre-step`、`agent/created`、`sessionProjections`、`conversation.session.header.actions` |
 
 ---
+
+## 适用范围
+
+当前主流推理模型在开启 CoT（思维链）时都不支持同时调参：DeepSeek 端点在 thinking 模式下接受
+`temperature` 但忽略其取值，另有多个推理 API 会直接拒绝或忽略该字段。因此本插件主要面向**本地评测与
+消融实验**——基准测试、prompt 与解码参数扫描、温度 A/B 对比，以及其他由你掌控路由、并可以关闭推理的
+运行场景；而不是日常交互式编码会话（在那类会话里，锚定的值会被发送并记录，但不会影响采样）。各供应商的
+细节见[已知限制](#已知限制)。
 
 ## 它做什么
 

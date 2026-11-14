@@ -1,5 +1,7 @@
 # Temperature Anchor
 
+English | [中文](README.zh.md)
+
 Anchors each Session's sampling `temperature` from the **first user turn only**, and shows the
 value beside the conversation title. Built as a DeepSeek Harness bundle: a Host plugin that owns
 the request decision, plus a browser plugin that renders the badge.
@@ -12,6 +14,16 @@ the request decision, plus a browser plugin that renders the badge.
 | Extension points | `agent/request` (waterfall), `agent/pre-step`, `agent/created`, `sessionProjections`, `conversation.session.header.actions` |
 
 ---
+
+## Scope
+
+Mainstream reasoning models do not allow sampling parameters to change while chain-of-thought is
+on: the DeepSeek endpoint accepts `temperature` with thinking enabled but ignores its value, and
+several other reasoning APIs reject or ignore it the same way. This plugin therefore targets
+**local evaluation and ablation work** — benchmark harnesses, prompt and decoding sweeps,
+temperature A/B comparisons, and any run where you own the route and can select reasoning `off` —
+rather than everyday interactive coding sessions, where the anchored value may be sent and logged
+but never reach sampling. See [Known limitations](#known-limitations) for the per-provider detail.
 
 ## What it does
 
