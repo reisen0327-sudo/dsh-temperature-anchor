@@ -1,4 +1,6 @@
 {
-  "title": "Temperature Anchor",
-  "description": "Anchors a session's sampling temperature from its first user turn and shows the value beside the conversation title."
+  "meta": {
+    "title": "Temperature Anchor",
+    "description": "Anchors each Session's sampling temperature from the first user turn and shows the value beside the conversation title. Most reasoning and thinking routes ignore or reject temperature, so the value reaches sampling only on routes with reasoning off, which makes it useful for local evaluation and ablation work; the per-band values are configurable in Settings and the plugin can be turned off."
+  }
 }

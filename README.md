@@ -25,6 +25,46 @@ temperature A/B comparisons, and any run where you own the route and can select 
 rather than everyday interactive coding sessions, where the anchored value may be sent and logged
 but never reach sampling. See [Known limitations](#known-limitations) for the per-provider detail.
 
+## Compatibility
+
+Verified against **DeepSeek Harness 0.2.2-rc.5**. The package installs and composes on that kernel
+(`dsh plugin add link:<path>` selected the bundle, and `dsh --dump-config` composed the
+`temperature-anchor` row with its full config).
+
+Checked against the rc.5 sources:
+
+* **Host** — `sessionProjections.register()` and `handle.stateOf()`; `ProjectionDefinition`
+  (`key`, `stateSchema`, `stateVersion`, `init`, `apply`, `wire.viewSchema`, `wire.view`); the
+  `user/message` event whose `data` is the message itself; the `agent/request` and `agent/pre-step`
+  waterfall signatures; the `agent/created` / `agent/disposed` payloads; `agent.ctx.effect` and
+  `agent.ctx.on`; `ctx.effect`.
+* **Client** — the `window.__ModuleLoader__.load` factory id equals the package name; the
+  `conversation.session.header.actions` slot and the standard `useProjection` Session prop;
+  `ctx.slots.inject` / `ctx.slots.register` options (`name`, `id`, `order`, `locale`);
+  `ctx.locale.getLocale().active`; the badge's theme tokens (`--dsw-alias-border-l1`,
+  `--dsw-alias-bg-layer-1`, `--dsw-alias-label-primary`, `--dsw-alias-label-secondary`,
+  `--dsw-alias-brand-primary`).
+* **Dependencies** — the kernel uses `zod 4.6.6`, `@deepseek-ai/schemastery 3.19.0`,
+  `@deepseek-ai/cosmokit 1.9.0` and `@deepseek-ai/cordis 4.1.0`; this package pins `zod 4.6.6`,
+  `@deepseek-ai/schemastery 3.19.0` and `@deepseek-ai/cosmokit ~1.9.0` (`cordis` is host-provided).
+* **Upgrade guides** — the `v0.2.2-rc.3` and `v0.2.2-rc.4` items (DeepSeek refusal error code,
+  default web search provider) do not affect this plugin.
+
+Locale display text lives under `meta` (`meta.title`, `meta.description`) in `locale/*.json`, which
+is where rc.5's Plugin Manager and Settings read it.
+
+Not re-verified in 0.1.1: live bundle application (`application: applied`), the rendered badge in a
+running GUI, and request-header temperature injection.
+
+### Upgrading DSH
+
+A kernel upgrade can rewrite `dsh.profile.bundles` and drop third-party bundles such as this one
+(mounted as `enabled: false`). Re-enable it without reinstalling:
+
+```
+plugin_manager({ action: "set_bundle", target: "@local/dsh-temperature-anchor", enabled: true })
+```
+
 ## What it does
 
 1. On a Session's first turn, classifies the first user message into a task category and a band.
@@ -194,4 +234,4 @@ package through a link.
 
 ## License
 
-MIT.
+MIT — see [LICENSE](LICENSE).

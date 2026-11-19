@@ -22,6 +22,45 @@ Harness 组合包：Host 侧插件负责请求决策，Client 侧插件负责渲
 运行场景；而不是日常交互式编码会话（在那类会话里，锚定的值会被发送并记录，但不会影响采样）。各供应商的
 细节见[已知限制](#已知限制)。
 
+## 兼容性
+
+已针对 **DeepSeek Harness 0.2.2-rc.5** 完成核验。该内核上本包可安装、可组合（`dsh plugin add
+link:<路径>` 会选中本组合包，`dsh --dump-config` 能组合出 `temperature-anchor` 行及其完整配置）。
+
+对照 rc.5 源码核验过的接口：
+
+* **Host** —— `sessionProjections.register()` 与 `handle.stateOf()`；`ProjectionDefinition`
+  （`key`、`stateSchema`、`stateVersion`、`init`、`apply`、`wire.viewSchema`、`wire.view`）；
+  `user/message` 事件的 `data` 就是消息本身；`agent/request` 与 `agent/pre-step` 的 waterfall
+  签名；`agent/created` / `agent/disposed` 的 payload；`agent.ctx.effect` 与 `agent.ctx.on`；
+  `ctx.effect`。
+* **Client** —— `window.__ModuleLoader__.load` 的 factory id 等于包名；
+  `conversation.session.header.actions` 插槽与标准 Session 属性 `useProjection`；
+  `ctx.slots.inject` / `ctx.slots.register` 的选项（`name`、`id`、`order`、`locale`）；
+  `ctx.locale.getLocale().active`；徽标使用的主题变量（`--dsw-alias-border-l1`、
+  `--dsw-alias-bg-layer-1`、`--dsw-alias-label-primary`、`--dsw-alias-label-secondary`、
+  `--dsw-alias-brand-primary`）。
+* **依赖** —— 内核使用 `zod 4.6.6`、`@deepseek-ai/schemastery 3.19.0`、
+  `@deepseek-ai/cosmokit 1.9.0`、`@deepseek-ai/cordis 4.1.0`；本包锁定 `zod 4.6.6`、
+  `@deepseek-ai/schemastery 3.19.0`、`@deepseek-ai/cosmokit ~1.9.0`（`cordis` 由 Host 提供）。
+* **升级指南** —— `v0.2.2-rc.3` 与 `v0.2.2-rc.4` 的条目（DeepSeek 拒答错误码、默认搜索提供方）
+  与本插件无关。
+
+展示文本放在 `locale/*.json` 的 `meta` 下（`meta.title`、`meta.description`），这正是 rc.5 插件
+管理器与设置页读取的位置。
+
+0.1.1 未重新验证：组合包的实际加载（`application: applied`）、运行中 GUI 的徽标渲染、请求头中的
+temperature 注入。
+
+### 升级 DSH 之后
+
+内核升级可能重写 `dsh.profile.bundles`，把第三方组合包（包括本插件）丢成 `enabled: false`。
+无需重装，直接重新启用：
+
+```
+plugin_manager({ action: "set_bundle", target: "@local/dsh-temperature-anchor", enabled: true })
+```
+
 ## 它做什么
 
 1. 在第一轮，把第一条用户消息判定为「任务类别 + 温度档」。
@@ -175,4 +214,4 @@ Node 进程里单测。`anchor.js` 需要 `zod`（投影 schema），`config.js`
 
 ## 许可
 
-MIT。
+MIT，见 [LICENSE](LICENSE)。

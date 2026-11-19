@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-temperature-anchor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Anchor one Session's sampling temperature from its first user turn and show it beside the conversation title.",
@@ -10,7 +10,8 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
@@ -20,7 +21,9 @@
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
-    "README.zh.md"
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "dependencies": {
     "@deepseek-ai/cosmokit": "~1.9.0",
@@ -39,5 +42,14 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reisen0327-sudo/dsh-temperature-anchor.git"
+  },
+  "homepage": "https://github.com/reisen0327-sudo/dsh-temperature-anchor#readme",
+  "bugs": {
+    "url": "https://github.com/reisen0327-sudo/dsh-temperature-anchor/issues"
+  },
+  "author": "lagrima"
 }
