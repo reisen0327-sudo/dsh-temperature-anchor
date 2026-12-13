@@ -24,33 +24,52 @@ Harness 组合包：Host 侧插件负责请求决策，Client 侧插件负责渲
 
 ## 兼容性
 
-已针对 **DeepSeek Harness 0.2.2-rc.5** 完成核验。该内核上本包可安装、可组合（`dsh plugin add
-link:<路径>` 会选中本组合包，`dsh --dump-config` 能组合出 `temperature-anchor` 行及其完整配置）。
+已对照 **DeepSeek Harness 0.3.0-rc.1** 源码完成核验，并声明
+`engines.dsh: "^0.3.0-rc.1"`：更新的内核会接受本包，更旧的内核则以 `incompatible-version`
+拒绝，而不是加载一个静默失效的插件。
 
-对照 rc.5 源码核验过的接口：
+对照 rc.1 源码核验，**无需改动任何运行代码**：
 
-* **Host** —— `sessionProjections.register()` 与 `handle.stateOf()`；`ProjectionDefinition`
-  （`key`、`stateSchema`、`stateVersion`、`init`、`apply`、`wire.viewSchema`、`wire.view`）；
-  `user/message` 事件的 `data` 就是消息本身；`agent/request` 与 `agent/pre-step` 的 waterfall
-  签名；`agent/created` / `agent/disposed` 的 payload；`agent.ctx.effect` 与 `agent.ctx.on`；
-  `ctx.effect`。
-* **Client** —— `window.__ModuleLoader__.load` 的 factory id 等于包名；
-  `conversation.session.header.actions` 插槽与标准 Session 属性 `useProjection`；
-  `ctx.slots.inject` / `ctx.slots.register` 的选项（`name`、`id`、`order`、`locale`）；
-  `ctx.locale.getLocale().active`；徽标使用的主题变量（`--dsw-alias-border-l1`、
-  `--dsw-alias-bg-layer-1`、`--dsw-alias-label-primary`、`--dsw-alias-label-secondary`、
-  `--dsw-alias-brand-primary`）。
-* **依赖** —— 内核使用 `zod 4.6.6`、`@deepseek-ai/schemastery 3.19.0`、
-  `@deepseek-ai/cosmokit 1.9.0`、`@deepseek-ai/cordis 4.1.0`；本包锁定 `zod 4.6.6`、
-  `@deepseek-ai/schemastery 3.19.0`、`@deepseek-ai/cosmokit ~1.9.0`（`cordis` 由 Host 提供）。
-* **升级指南** —— `v0.2.2-rc.3` 与 `v0.2.2-rc.4` 的条目（DeepSeek 拒答错误码、默认搜索提供方）
-  与本插件无关。
+* **Host** —— `ctx.sessionProjections.register()` 仍返回可 await 的注册，其
+  `handle.stateOf(session)` / `readerFor(session)` 读取当前状态。State Map 迁移
+  （`session-state-map`、`session-data-package`）把存储移到该调用之后：注册表改为在
+  `ctx.sessionData` 上注册并保留 `stateVersion` / `stateSchema` 行——本插件的定义本来就提供了
+  这两项。`ProjectionDefinition` 仍是 `key`、`stateSchema`、`stateVersion`、`init`、`apply`、
+  `wire.viewSchema`、`wire.view`；`init` 新增继承事件数参数，本插件忽略它。`user/message` 的
+  `data` 仍是消息本身。`agent/request` 交给监听器的仍是 deepFreeze 的「上一次配置」种子，loop
+  仍把返回值交给 `llm.prepareCall`，其中 `temperature` 仍是合法字段；监听器只改
+  `temperature`，因此新增的 `provider` / `model` / `reasoningEffort` 断言不会被触发。
+  `agent/pre-step` 仍带已准入消息；`agent/created` / `agent/disposed`、`SessionHeader.origin`、
+  `agent.session.id`、`agent.ctx`、`ctx.effect`、`ctx.on` 均未变。
+* **Client** —— Web 与 Desktop 客户端已运行在 React 19；本插件只用 `React.createElement`，
+  被移除的 API 均不涉及。`conversation.session.header.actions` 仍是 `session` 作用域的 `list`
+  插槽，标准 Session 属性仍包含 `useProjection`。`useTheme` 与响应式 / 文档 hooks 现在是
+  `GlobalStandardProps` 的必需成员，由框架提供；本插件不手工构造 props，也不读取它们。
+  `window.__ModuleLoader__.load` 的 factory 形式（id 等于包名）、`dsh.client` 字段
+  （`platform`、`immediately`、`inject`）、`ctx.slots.inject` / `ctx.slots.register`
+  （`name`、`id`、`order`）、`ctx.locale.getLocale().active`，以及徽标使用的全部主题变量
+  （`--dsw-alias-border-l1`、`--dsw-alias-bg-layer-1`、`--dsw-alias-label-primary`、
+  `--dsw-alias-label-secondary`、`--dsw-alias-brand-primary`）都还在。
+  0.2.3-alpha.3 移除的 `conversation.session.panel.indicator` 本插件从未使用。
+* **依赖** —— 0.3.0-rc.1 自带 `zod 4.6.6`、`@deepseek-ai/schemastery 3.20.0`、
+  `@deepseek-ai/cosmokit 1.10.0`、`@deepseek-ai/cordis 4.2.0`。本包锁定 `zod 4.6.6`（完全一致）
+  与 `@deepseek-ai/schemastery 3.19.0`：3.19.0 与 3.20.0 的构建产物逐字节相同，设置页本来就通过
+  `schema.toJSON()` / `new Schema(json)` 跨副本传递 schema，因此没有行为差异需要为此重装。
+  `@deepseek-ai/cosmokit ~1.9.0` 是该 schemastery 的传递依赖，本包从不 import；`cordis` 由 Host
+  提供。
+* **升级指南** —— 0.2.2-rc.5 → 0.3.0-alpha.1 之间涉及本插件表面的条目（Session state map 与
+  Session data、投影发布 / 停止单元 / 缓存读取、React 19、`useTheme` 与响应式标准属性、插槽
+  `className` 移除、Session 面板指示器及其移除、conversation focus kinds、General Settings 分组
+  插槽、`models` Remote、`tool-call-parent`、`system-prompt-integrations`、`inspectSession`
+  移除、`client-ui-rewind-removed`）在本插件中都不需要改动。
 
-展示文本放在 `locale/*.json` 的 `meta` 下（`meta.title`、`meta.description`），这正是 rc.5 插件
+展示文本放在 `locale/*.json` 的 `meta` 下（`meta.title`、`meta.description`），这正是 rc.1 插件
 管理器与设置页读取的位置。
 
-0.1.1 未重新验证：组合包的实际加载（`application: applied`）、运行中 GUI 的徽标渲染、请求头中的
-temperature 注入。
+0.1.2 未重新验证：组合包的实际加载（`application: applied`）、运行中 GUI 的徽标渲染、请求头中的
+temperature 注入。desktop profile 目前没有选中本组合包（此前一次内核升级把它从
+`dsh.profile.bundles` 中丢弃，而 `link:` 依赖仍在），实际核验前请按
+[升级 DSH 之后](#升级-dsh-之后)重新启用。
 
 ### 升级 DSH 之后
 
@@ -199,6 +218,9 @@ plugin_manager({ action: "install_bundle", target: "<本包绝对路径>" })
 * **规则分类的上限就是词表**。可用 `extraKeywords*` 扩展，或用 `muteKeywords` 屏蔽误伤词。
 * **卸载之后**，已经记录过温度的会话仍会把上次的值当作提案继续送——那是 agent loop 自身的种子行为，
   不是插件残留；新建会话是干净的。
+* **`showWhenInactive` 目前不生效。** `conversation.session.header.actions` 不传任何 owner 专属
+  props，浏览器侧也拿不到行配置，组件读不到该值，于是它永远会渲染徽标（包括插件不控温的会话）。
+  该字段仍被 schema 接受；要真正生效，需要为 Client 侧建立一条配置通道。
 
 ## 开发
 

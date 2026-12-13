@@ -27,34 +27,61 @@ but never reach sampling. See [Known limitations](#known-limitations) for the pe
 
 ## Compatibility
 
-Verified against **DeepSeek Harness 0.2.2-rc.5**. The package installs and composes on that kernel
-(`dsh plugin add link:<path>` selected the bundle, and `dsh --dump-config` composed the
-`temperature-anchor` row with its full config).
+Source-verified against **DeepSeek Harness 0.3.0-rc.1**, and declares
+`engines.dsh: "^0.3.0-rc.1"`, so a newer kernel accepts it while an older one refuses it with
+`incompatible-version` instead of loading a silently inert plugin.
 
-Checked against the rc.5 sources:
+Checked against the rc.1 sources; **no runtime code change was required**:
 
-* **Host** — `sessionProjections.register()` and `handle.stateOf()`; `ProjectionDefinition`
-  (`key`, `stateSchema`, `stateVersion`, `init`, `apply`, `wire.viewSchema`, `wire.view`); the
-  `user/message` event whose `data` is the message itself; the `agent/request` and `agent/pre-step`
-  waterfall signatures; the `agent/created` / `agent/disposed` payloads; `agent.ctx.effect` and
-  `agent.ctx.on`; `ctx.effect`.
-* **Client** — the `window.__ModuleLoader__.load` factory id equals the package name; the
-  `conversation.session.header.actions` slot and the standard `useProjection` Session prop;
-  `ctx.slots.inject` / `ctx.slots.register` options (`name`, `id`, `order`, `locale`);
-  `ctx.locale.getLocale().active`; the badge's theme tokens (`--dsw-alias-border-l1`,
-  `--dsw-alias-bg-layer-1`, `--dsw-alias-label-primary`, `--dsw-alias-label-secondary`,
-  `--dsw-alias-brand-primary`).
-* **Dependencies** — the kernel uses `zod 4.6.6`, `@deepseek-ai/schemastery 3.19.0`,
-  `@deepseek-ai/cosmokit 1.9.0` and `@deepseek-ai/cordis 4.1.0`; this package pins `zod 4.6.6`,
-  `@deepseek-ai/schemastery 3.19.0` and `@deepseek-ai/cosmokit ~1.9.0` (`cordis` is host-provided).
-* **Upgrade guides** — the `v0.2.2-rc.3` and `v0.2.2-rc.4` items (DeepSeek refusal error code,
-  default web search provider) do not affect this plugin.
+* **Host** — `ctx.sessionProjections.register()` still returns an awaitable registration whose
+  `handle.stateOf(session)` / `readerFor(session)` read the current state. The State Map
+  migration (`session-state-map`, `session-data-package`) moved the stored state behind that same
+  call: the registry registers on `ctx.sessionData` and keeps `stateVersion` / `stateSchema`
+  rows, which this definition already supplies. `ProjectionDefinition` keeps `key`,
+  `stateSchema`, `stateVersion`, `init`, `apply`, `wire.viewSchema` and `wire.view`; `init` now
+  also receives the inherited-event count, which this plugin ignores. `user/message` still
+  carries the message itself as `event.data`. `agent/request` still hands listeners the
+  deep-frozen previous-config seed and the loop still sends the returned object to
+  `llm.prepareCall`, where `temperature` is still a field; the listener only rewrites
+  `temperature`, so the new `provider` / `model` / `reasoningEffort` assertion cannot trip.
+  `agent/pre-step` still carries the admitted messages, and `agent/created` / `agent/disposed`,
+  `SessionHeader.origin`, `agent.session.id`, `agent.ctx`, `ctx.effect` and `ctx.on` are
+  unchanged.
+* **Client** — the Web and Desktop clients run React 19; this plugin only calls
+  `React.createElement`, so none of the removed APIs apply. `conversation.session.header.actions`
+  is still a `session`-scoped `list` slot and the standard Session props still include
+  `useProjection`. `useTheme` and the responsive/document hooks are now required members of
+  `GlobalStandardProps`, supplied by the framework; this plugin builds no props by hand and
+  reads none of them. The `window.__ModuleLoader__.load` factory format (id = package name), the
+  `dsh.client` fields (`platform`, `immediately`, `inject`), `ctx.slots.inject` /
+  `ctx.slots.register` (`name`, `id`, `order`), `ctx.locale.getLocale().active` and every theme
+  token the badge uses (`--dsw-alias-border-l1`, `--dsw-alias-bg-layer-1`,
+  `--dsw-alias-label-primary`, `--dsw-alias-label-secondary`, `--dsw-alias-brand-primary`) are
+  unchanged. The `conversation.session.panel.indicator` slot removed in 0.2.3-alpha.3 was never
+  used here.
+* **Dependencies** — 0.3.0-rc.1 ships `zod 4.6.6`, `@deepseek-ai/schemastery 3.20.0`,
+  `@deepseek-ai/cosmokit 1.10.0` and `@deepseek-ai/cordis 4.2.0`. This package pins `zod 4.6.6`
+  (exact match) and `@deepseek-ai/schemastery 3.19.0`: the 3.19.0 and 3.20.0 builds are
+  byte-identical, and the Settings form already crosses the copy boundary through
+  `schema.toJSON()` / `new Schema(json)`, so updating the pin would force an install for no
+  behavioural change. `@deepseek-ai/cosmokit ~1.9.0` is the transitive requirement of that
+  schemastery and is never imported here; `cordis` is host-provided.
+* **Upgrade guides** — the items that touch this plugin's surfaces across
+  0.2.2-rc.5 → 0.3.0-alpha.1 (session state map and Session data, projection publication /
+  stopped units / cache reads, React 19, `useTheme` and responsive standard props, slot
+  `className` removal, Session panel indicators and their removal, conversation focus kinds,
+  General Settings group slots, `models` Remote, `tool-call-parent`,
+  `system-prompt-integrations`, `inspectSession` removal, `client-ui-rewind-removed`) require no
+  change here.
 
 Locale display text lives under `meta` (`meta.title`, `meta.description`) in `locale/*.json`, which
-is where rc.5's Plugin Manager and Settings read it.
+is where the rc.1 Plugin Manager and Settings read it.
 
-Not re-verified in 0.1.1: live bundle application (`application: applied`), the rendered badge in a
-running GUI, and request-header temperature injection.
+Not re-verified in 0.1.2: live bundle application (`application: applied`), the rendered badge in a
+running GUI, and request-header temperature injection. The desktop profile currently does not
+select this bundle (an earlier kernel upgrade dropped it from `dsh.profile.bundles` while the
+`link:` dependency remained), so re-enable it before a live check with the command under
+[Upgrading DSH](#upgrading-dsh).
 
 ### Upgrading DSH
 
@@ -218,6 +245,10 @@ temperature.
 * **After uninstalling**, a Session that already logged a temperature keeps proposing the last
   logged value. That is the agent loop's own seed behaviour, not plugin residue; a new Session
   starts clean.
+* **`showWhenInactive` has no effect yet.** `conversation.session.header.actions` passes no
+  owner-specific props, and the browser half receives no row config, so the component cannot see
+  the value and always renders the badge in sessions the plugin does not control. The field is
+  still accepted by the schema; wiring it needs a config channel to the client half.
 
 ## Development
 

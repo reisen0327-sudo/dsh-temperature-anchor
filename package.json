@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-temperature-anchor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "Anchor one Session's sampling temperature from its first user turn and show it beside the conversation title.",
@@ -30,6 +30,9 @@
     "@deepseek-ai/schemastery": "3.19.0",
     "@standard-schema/spec": "^1.1.0",
     "zod": "4.6.6"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
   },
   "dsh": {
     "bundle": {
