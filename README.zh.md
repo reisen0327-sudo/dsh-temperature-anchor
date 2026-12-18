@@ -24,52 +24,61 @@ Harness 组合包：Host 侧插件负责请求决策，Client 侧插件负责渲
 
 ## 兼容性
 
-已对照 **DeepSeek Harness 0.3.0-rc.1** 源码完成核验，并声明
-`engines.dsh: "^0.3.0-rc.1"`：更新的内核会接受本包，更旧的内核则以 `incompatible-version`
-拒绝，而不是加载一个静默失效的插件。
+已对照**本机安装版 DeepSeek Harness 0.3.0-rc.4** 的源码完成核验，并声明
+`engines.dsh: "^0.3.0-rc.4"`：下界按运行版本原样带入预发布后缀。旧的 `^0.3.0-rc.1` 在宿主真实
+semver（`semver 7.8.6`，`includePrerelease: true`）下本来也接受 rc.4；本次上调是支持窗口声明，
+更旧的内核（包括 rc.3）现在会被 `incompatible-version` 拒绝。
 
-对照 rc.1 源码核验，**无需改动任何运行代码**：
+对照安装版 `app.asar` 内的 rc.4 源码核验，**无需改动任何运行代码**：
 
-* **Host** —— `ctx.sessionProjections.register()` 仍返回可 await 的注册，其
-  `handle.stateOf(session)` / `readerFor(session)` 读取当前状态。State Map 迁移
-  （`session-state-map`、`session-data-package`）把存储移到该调用之后：注册表改为在
-  `ctx.sessionData` 上注册并保留 `stateVersion` / `stateSchema` 行——本插件的定义本来就提供了
-  这两项。`ProjectionDefinition` 仍是 `key`、`stateSchema`、`stateVersion`、`init`、`apply`、
-  `wire.viewSchema`、`wire.view`；`init` 新增继承事件数参数，本插件忽略它。`user/message` 的
-  `data` 仍是消息本身。`agent/request` 交给监听器的仍是 deepFreeze 的「上一次配置」种子，loop
-  仍把返回值交给 `llm.prepareCall`，其中 `temperature` 仍是合法字段；监听器只改
-  `temperature`，因此新增的 `provider` / `model` / `reasoningEffort` 断言不会被触发。
-  `agent/pre-step` 仍带已准入消息；`agent/created` / `agent/disposed`、`SessionHeader.origin`、
-  `agent.session.id`、`agent.ctx`、`ctx.effect`、`ctx.on` 均未变。
-* **Client** —— Web 与 Desktop 客户端已运行在 React 19；本插件只用 `React.createElement`，
-  被移除的 API 均不涉及。`conversation.session.header.actions` 仍是 `session` 作用域的 `list`
-  插槽，标准 Session 属性仍包含 `useProjection`。`useTheme` 与响应式 / 文档 hooks 现在是
-  `GlobalStandardProps` 的必需成员，由框架提供；本插件不手工构造 props，也不读取它们。
-  `window.__ModuleLoader__.load` 的 factory 形式（id 等于包名）、`dsh.client` 字段
-  （`platform`、`immediately`、`inject`）、`ctx.slots.inject` / `ctx.slots.register`
-  （`name`、`id`、`order`）、`ctx.locale.getLocale().active`，以及徽标使用的全部主题变量
-  （`--dsw-alias-border-l1`、`--dsw-alias-bg-layer-1`、`--dsw-alias-label-primary`、
-  `--dsw-alias-label-secondary`、`--dsw-alias-brand-primary`）都还在。
-  0.2.3-alpha.3 移除的 `conversation.session.panel.indicator` 本插件从未使用。
-* **依赖** —— 0.3.0-rc.1 自带 `zod 4.6.6`、`@deepseek-ai/schemastery 3.20.0`、
-  `@deepseek-ai/cosmokit 1.10.0`、`@deepseek-ai/cordis 4.2.0`。本包锁定 `zod 4.6.6`（完全一致）
-  与 `@deepseek-ai/schemastery 3.19.0`：3.19.0 与 3.20.0 的构建产物逐字节相同，设置页本来就通过
-  `schema.toJSON()` / `new Schema(json)` 跨副本传递 schema，因此没有行为差异需要为此重装。
-  `@deepseek-ai/cosmokit ~1.9.0` 是该 schemastery 的传递依赖，本包从不 import；`cordis` 由 Host
-  提供。
-* **升级指南** —— 0.2.2-rc.5 → 0.3.0-alpha.1 之间涉及本插件表面的条目（Session state map 与
-  Session data、投影发布 / 停止单元 / 缓存读取、React 19、`useTheme` 与响应式标准属性、插槽
-  `className` 移除、Session 面板指示器及其移除、conversation focus kinds、General Settings 分组
-  插槽、`models` Remote、`tool-call-parent`、`system-prompt-integrations`、`inspectSession`
-  移除、`client-ui-rewind-removed`）在本插件中都不需要改动。
+* **Host** —— `ctx.sessionProjections.register()` 仍返回可 await 的句柄，其 `stateOf(session)` /
+  `readerFor(session)` 读取当前状态。`ProjectionDefinition` 仍是 `key`、`stateSchema`、
+  `stateVersion`、`init(header, inheritedEventCount)`（本插件忽略该计数）、`apply`、
+  `wire.viewSchema`、`wire.view`；忽略事件时返回同一 state 引用仍会抑制下游工作。
+  `user/message` 的 `data` 仍是消息本身，`SessionHeader.origin` 未变。`agent/pre-step` 仍带
+  `payload.messages`；`agent/request` 仍交给监听器 deepFreeze 的种子，loop 仍把返回值交给
+  `llm.prepareCall()`，`temperature` 仍是 `LlmCallConfig` 字段。路由断言只拒绝改动
+  `provider` / `model` / `reasoningEffort`，本监听器从不改它们。补充事实：恢复会话的 agent
+  第一个请求的种子由当前 selection 加 `maxTokens` 构成，而非上一次请求头；同一存活 agent 实例
+  的后续 step 才以上一次已记录的请求头为种子。本插件在应用分支显式写入温度、在所有不应用分支
+  显式删除，因此两条路径都成立。`agent/created` / `agent/disposed`、`agent.session.id`、
+  `agent.ctx`、`ctx.effect`、`ctx.on`、`ctx.logger?.warn` 均未变。
+* **Client** —— Web 与 Desktop 客户端仍运行 React 19（`dsh-client-ui-react` 声明 `^19.3.1`）；
+  本插件只用 `React.createElement`。`conversation.session.header.actions` 仍是 `session`
+  作用域、不传 owner 专属 props 的 `list` 插槽，`useProjection` 仍是 `SessionStandardProps`
+  成员。`window.__ModuleLoader__.load` 仍注册 `{ id, factory(require) }` 并消费 factory 返回
+  的 exports；`dsh.client` 字段（`platform`、`immediately`、`inject`）、`ctx.slots.inject` /
+  `ctx.slots.register`（`name`、`id`、`order`）、`ctx.locale.getLocale().active` 均未变。
+  徽标使用的全部主题变量（`--dsw-alias-border-l1`、`--dsw-alias-bg-layer-1`、
+  `--dsw-alias-label-primary`、`--dsw-alias-label-secondary`、`--dsw-alias-brand-primary`）
+  仍由 rc.4 主题声明。0.2.3-alpha.3 移除的 `conversation.session.panel.indicator` 本插件从未使用。
+* **依赖** —— rc.4 自带 `zod 4.6.6`、`@deepseek-ai/schemastery 3.20.1`、
+  `@deepseek-ai/cosmokit 1.10.1`、`@deepseek-ai/cordis 4.2.1`。本包仍锁定 `zod 4.6.6`（完全一致）
+  与 `@deepseek-ai/schemastery 3.19.0`：3.20.1 与 3.19.0 的构建产物逐字节相同（`lib/index.mjs`
+  sha256 `cfcbe46c7416bdb3…`，`lib/index.cjs` `aca1c1a47c7b6034…`），设置页本来就通过
+  `schema.toJSON()` / `new Schema(json)` 跨副本传递 schema。`@deepseek-ai/cosmokit ~1.9.0` 是该
+  schemastery 的传递依赖，本包从不 import；其 1.10.1 的 `lib/index.js` 也与解析到的 1.9.0
+  逐字节相同（`ba44c0871656e4c7…`）。`cordis` 由 Host 提供。lockfile 不变。
+* **升级指南** —— 安装版 rc.4 的 `docs/upgrade-guide` 只到 `v0.3.0-rc.2`。rc.2 的四个条目
+  （`chat-tools`、`computer-use-skill`、`cua-default-enabled`、`cua-native-cleanup`）和 rc.1 的
+  一个条目（`cua-bundle-retired`）涉及内置 Chat 预设、Computer Use 技能的默认提供 / 开关以及旧原生
+  构建产物，均不触及本插件：本插件不替换预设、不注册技能或 CUA / 工具行、也没有原生构建（`chat`
+  只是分类器类别名）。官方 GitHub 发布说明 `dsh-v0.3.0-rc.3`（CUA 默认启用、CUA 预览与输入
+  修复、Chat 模式多带工具修复）和 `dsh-v0.3.0-rc.4`（Bash `description` 可省略）同样未点名本插件
+  使用的任何表面。0.1.2 已记录过的 0.2.2-rc.5 → 0.3.0-alpha.1 条目不适用结论继续成立。
 
-展示文本放在 `locale/*.json` 的 `meta` 下（`meta.title`、`meta.description`），这正是 rc.1 插件
-管理器与设置页读取的位置。
+展示文本仍在 `locale/*.json` 的 `meta` 下（`meta.title`、`meta.description`），插件管理器与设置页
+从那里读取。
 
-0.1.2 未重新验证：组合包的实际加载（`application: applied`）、运行中 GUI 的徽标渲染、请求头中的
-temperature 注入。desktop profile 目前没有选中本组合包（此前一次内核升级把它从
-`dsh.profile.bundles` 中丢弃，而 `link:` 依赖仍在），实际核验前请按
-[升级 DSH 之后](#升级-dsh-之后)重新启用。
+0.1.3 已在隔离 `DSH_HOME`、临时端口和本地 OpenAI 兼容 stub 上对真实 rc.4 运行时验证：
+`pluginManager/listPlugins` 报 `include:temperature-anchor` 为 `enabled: true`、
+`fiberPhase: active`，`listBundles` 报 `@local/dsh-temperature-anchor` 为 `version: "0.1.3"`、
+`enabled: true`、`installed: true`。首轮「帮我实现一个带 LRU 的缓存类」向供应商发送
+`temperature: 0.2` 且 `request/header` 记录同值；用创作类提示恢复该会话仍从投影保持 `0.2`
+（`anchorSeq: 8`）；新会话首句「继续」与一次路由不匹配的恢复都未发送 `temperature`。运行中 GUI
+的徽标渲染未重新验证。live desktop profile 仍未选中本包（此前一次内核升级把它从
+`dsh.profile.bundles` 丢弃，而 `link:` 依赖仍在），实际核验前请按[升级 DSH 之后](#升级-dsh-之后)
+重新启用。
 
 ### 升级 DSH 之后
 

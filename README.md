@@ -27,61 +27,72 @@ but never reach sampling. See [Known limitations](#known-limitations) for the pe
 
 ## Compatibility
 
-Source-verified against **DeepSeek Harness 0.3.0-rc.1**, and declares
-`engines.dsh: "^0.3.0-rc.1"`, so a newer kernel accepts it while an older one refuses it with
-`incompatible-version` instead of loading a silently inert plugin.
+Source-verified against the installed **DeepSeek Harness 0.3.0-rc.4** runtime, and declares
+`engines.dsh: "^0.3.0-rc.4"`. The lower bound copies the running version with its prerelease
+suffix. The previous `^0.3.0-rc.1` range already accepted rc.4 under the host's real semver
+(`semver 7.8.6`, `includePrerelease: true`); this bump is a support-window declaration, and
+kernels older than rc.4 are now refused with `incompatible-version`.
 
-Checked against the rc.1 sources; **no runtime code change was required**:
+Checked against the rc.4 sources in the installed `app.asar`; **no runtime code change was required**:
 
-* **Host** — `ctx.sessionProjections.register()` still returns an awaitable registration whose
-  `handle.stateOf(session)` / `readerFor(session)` read the current state. The State Map
-  migration (`session-state-map`, `session-data-package`) moved the stored state behind that same
-  call: the registry registers on `ctx.sessionData` and keeps `stateVersion` / `stateSchema`
-  rows, which this definition already supplies. `ProjectionDefinition` keeps `key`,
-  `stateSchema`, `stateVersion`, `init`, `apply`, `wire.viewSchema` and `wire.view`; `init` now
-  also receives the inherited-event count, which this plugin ignores. `user/message` still
-  carries the message itself as `event.data`. `agent/request` still hands listeners the
-  deep-frozen previous-config seed and the loop still sends the returned object to
-  `llm.prepareCall`, where `temperature` is still a field; the listener only rewrites
-  `temperature`, so the new `provider` / `model` / `reasoningEffort` assertion cannot trip.
-  `agent/pre-step` still carries the admitted messages, and `agent/created` / `agent/disposed`,
-  `SessionHeader.origin`, `agent.session.id`, `agent.ctx`, `ctx.effect` and `ctx.on` are
-  unchanged.
-* **Client** — the Web and Desktop clients run React 19; this plugin only calls
-  `React.createElement`, so none of the removed APIs apply. `conversation.session.header.actions`
-  is still a `session`-scoped `list` slot and the standard Session props still include
-  `useProjection`. `useTheme` and the responsive/document hooks are now required members of
-  `GlobalStandardProps`, supplied by the framework; this plugin builds no props by hand and
-  reads none of them. The `window.__ModuleLoader__.load` factory format (id = package name), the
-  `dsh.client` fields (`platform`, `immediately`, `inject`), `ctx.slots.inject` /
-  `ctx.slots.register` (`name`, `id`, `order`), `ctx.locale.getLocale().active` and every theme
-  token the badge uses (`--dsw-alias-border-l1`, `--dsw-alias-bg-layer-1`,
-  `--dsw-alias-label-primary`, `--dsw-alias-label-secondary`, `--dsw-alias-brand-primary`) are
-  unchanged. The `conversation.session.panel.indicator` slot removed in 0.2.3-alpha.3 was never
-  used here.
-* **Dependencies** — 0.3.0-rc.1 ships `zod 4.6.6`, `@deepseek-ai/schemastery 3.20.0`,
-  `@deepseek-ai/cosmokit 1.10.0` and `@deepseek-ai/cordis 4.2.0`. This package pins `zod 4.6.6`
-  (exact match) and `@deepseek-ai/schemastery 3.19.0`: the 3.19.0 and 3.20.0 builds are
-  byte-identical, and the Settings form already crosses the copy boundary through
-  `schema.toJSON()` / `new Schema(json)`, so updating the pin would force an install for no
-  behavioural change. `@deepseek-ai/cosmokit ~1.9.0` is the transitive requirement of that
-  schemastery and is never imported here; `cordis` is host-provided.
-* **Upgrade guides** — the items that touch this plugin's surfaces across
-  0.2.2-rc.5 → 0.3.0-alpha.1 (session state map and Session data, projection publication /
-  stopped units / cache reads, React 19, `useTheme` and responsive standard props, slot
-  `className` removal, Session panel indicators and their removal, conversation focus kinds,
-  General Settings group slots, `models` Remote, `tool-call-parent`,
-  `system-prompt-integrations`, `inspectSession` removal, `client-ui-rewind-removed`) require no
-  change here.
+* **Host** — `ctx.sessionProjections.register()` still returns an awaitable handle whose
+  `stateOf(session)` / `readerFor(session)` read the current state. `ProjectionDefinition` still
+  takes `key`, `stateSchema`, `stateVersion`, `init(header, inheritedEventCount)` (the count is
+  ignored here), `apply`, `wire.viewSchema` and `wire.view`; returning the same state reference
+  for an ignored event still suppresses downstream work. `user/message` still carries the
+  message as `event.data`, and `SessionHeader.origin` is unchanged. `agent/pre-step` still
+  carries `payload.messages`; `agent/request` still hands listeners the deep-frozen seed and
+  the loop still sends the returned object to `llm.prepareCall()`, where `temperature` remains
+  an `LlmCallConfig` field. The route assertions only reject changes to `provider`, `model` and
+  `reasoningEffort`, which this listener never edits. On the first request of a resumed agent
+  the loop builds the seed from the current selection plus `maxTokens`, not the previous
+  request header; later steps of one live agent instance seed from its last logged header. The
+  plugin writes the anchored value explicitly and deletes it on every non-applying branch, so
+  it works on both. `agent/created` / `agent/disposed`, `agent.session.id`, `agent.ctx`,
+  `ctx.effect`, `ctx.on` and `ctx.logger?.warn` are unchanged.
+* **Client** — the Web and Desktop clients still run React 19 (`dsh-client-ui-react` declares
+  `^19.3.1`); this plugin only calls `React.createElement`. `conversation.session.header.actions`
+  is still a `session`-scoped `list` slot that passes no owner props, and `useProjection` is
+  still a member of `SessionStandardProps`. `window.__ModuleLoader__.load` still registers
+  `{ id, factory(require) }` and consumes the factory's returned exports; the `dsh.client`
+  fields (`platform`, `immediately`, `inject`), `ctx.slots.inject` / `ctx.slots.register`
+  (`name`, `id`, `order`), and `ctx.locale.getLocale().active` are unchanged. The badge's theme
+  tokens (`--dsw-alias-border-l1`, `--dsw-alias-bg-layer-1`, `--dsw-alias-label-primary`,
+  `--dsw-alias-label-secondary`, `--dsw-alias-brand-primary`) are all still declared by the
+  rc.4 theme. `conversation.session.panel.indicator` (removed in 0.2.3-alpha.3) is not used.
+* **Dependencies** — rc.4 ships `zod 4.6.6`, `@deepseek-ai/schemastery 3.20.1`,
+  `@deepseek-ai/cosmokit 1.10.1` and `@deepseek-ai/cordis 4.2.1`. This package still pins
+  `zod 4.6.6` exactly and `@deepseek-ai/schemastery 3.19.0`: the 3.20.1 and 3.19.0 builds are
+  byte-identical (`lib/index.mjs` sha256 `cfcbe46c7416bdb3…`, `lib/index.cjs`
+  `aca1c1a47c7b6034…`), and the Settings form already crosses the copy boundary through
+  `schema.toJSON()` / `new Schema(json)`. `@deepseek-ai/cosmokit ~1.9.0` is that schemastery's
+  transitive requirement and is never imported here; its 1.10.1 `lib/index.js` is likewise
+  byte-identical (`ba44c0871656e4c7…`) to the resolved 1.9.0 copy. `cordis` is host-provided.
+  The lockfile is unchanged.
+* **Upgrade guides** — the installed rc.4 `docs/upgrade-guide` ends at `v0.3.0-rc.2`. Its four
+  rc.2 items (`chat-tools`, `computer-use-skill`, `cua-default-enabled`, `cua-native-cleanup`)
+  and the one rc.1 item (`cua-bundle-retired`) cover the built-in Chat preset, the Computer Use
+  skill offer/defaults, and old native build output. None touches this plugin: it replaces no
+  preset, registers no skill or CUA/tool row, and has no native build (its `chat` category is a
+  classifier label only). The official GitHub releases `dsh-v0.3.0-rc.3` (CUA enabled by default,
+  CUA preview/input fixes, Chat-mode extra-tool fix) and `dsh-v0.3.0-rc.4` (optional Bash
+  `description`) also name no surface used here. The earlier 0.2.2-rc.5 → 0.3.0-alpha.1 items
+  recorded for 0.1.2 still do not apply.
 
 Locale display text lives under `meta` (`meta.title`, `meta.description`) in `locale/*.json`, which
-is where the rc.1 Plugin Manager and Settings read it.
+is where the Plugin Manager and Settings read it.
 
-Not re-verified in 0.1.2: live bundle application (`application: applied`), the rendered badge in a
-running GUI, and request-header temperature injection. The desktop profile currently does not
-select this bundle (an earlier kernel upgrade dropped it from `dsh.profile.bundles` while the
-`link:` dependency remained), so re-enable it before a live check with the command under
-[Upgrading DSH](#upgrading-dsh).
+0.1.3 was verified on the real rc.4 runtime in an isolated `DSH_HOME` with temp ports and a local
+OpenAI-compatible stub: `pluginManager/listPlugins` reports `include:temperature-anchor` as
+`enabled: true`, `fiberPhase: active`, and `listBundles` reports `@local/dsh-temperature-anchor`
+as `version: "0.1.3"`, `enabled: true`, `installed: true`. A first turn
+「帮我实现一个带 LRU 的缓存类」 sent `temperature: 0.2` to the provider and logged the same in
+`request/header`; resuming that session with a creative prompt kept `0.2` from the projection
+(`anchorSeq: 8`); a fresh session starting with 「继续」 and a route-missed resume both sent no
+`temperature`. The rendered badge in a running GUI was not re-verified. The live desktop profile
+still does not select this bundle (an earlier kernel upgrade dropped it from
+`dsh.profile.bundles` while the `link:` dependency remained), so re-enable it with the command
+under [Upgrading DSH](#upgrading-dsh) before a manual check.
 
 ### Upgrading DSH
 

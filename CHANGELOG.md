@@ -1,5 +1,83 @@
 # Changelog
 
+## 0.1.3 — 2026-12-18
+
+Compatibility re-verification for DeepSeek Harness `0.3.0-rc.4` (the installed desktop runtime and
+its `@deepseek-ai/dsh` package both report `0.3.0-rc.4`). No runtime code change was required.
+
+- `package.json`: plugin version `0.1.2` → `0.1.3` (this package's own patch SemVer, not the
+  host's `0.3.0-rc.4`); `engines.dsh` `^0.3.0-rc.1` → `^0.3.0-rc.4`, copying the running version
+  as the lower bound as the DSH docs require. Baseline: `0.1.2` had been released on rc.1 and
+  had a recorded rc.2 pass. The old range already accepted `0.3.0-rc.4` under the rc.4 host's
+  real semver (bundled `semver 7.8.6`, `includePrerelease: true`,
+  `evaluatePluginCompatibility` → compatible); this bump is a support-window declaration, not a
+  bug fix. `^0.3.0-rc.4` still accepts future `0.3.0-rc.x`, `0.3.0` and 0.3 patch releases, and
+  now rejects rc.3 and older. The lockfile and dependency pins are unchanged.
+- Host half re-checked against the rc.4 sources in the installed `app.asar`; no change needed.
+  - `ctx.sessionProjections.register()` still yields an awaitable `ProjectionHandle` with
+    `stateOf(session)` / `readerFor(session)`; `ProjectionDefinition` still takes `key`,
+    `stateSchema`, `stateVersion`, `init(header, inheritedEventCount)`, `apply(state, event)` and
+    `wire.viewSchema` / `wire.view`; an unchanged state reference still suppresses downstream
+    work. `user/message` still stores the message as `event.data`; `SessionHeader.origin` is
+    unchanged.
+  - The loop still emits `agent/pre-step` with `payload.messages` before `agent/request`, whose
+    seed is a deep-frozen `LlmCallConfig` copy and whose return value goes to
+    `llm.prepareCall()`. `temperature` is still an `LlmCallConfig` field; the route assertions
+    only reject changes to `provider` / `model` / `reasoningEffort`. `agent/created` /
+    `agent/disposed`, `agent.session.id`, `agent.ctx.effect` / `agent.ctx.on`, `ctx.effect`,
+    `ctx.on` and `ctx.logger?.warn` are unchanged.
+  - Scope note from the rc.4 read: `requestHeaderLogged` is instance state, so on the first
+    request of a resumed agent the loop builds the seed from the current selection plus
+    `maxTokens` rather than the previous request header; later steps of one live agent instance
+    do seed from its last logged header. The plugin still works on both because it writes the
+    anchored temperature explicitly and deletes it on every non-applying branch.
+- Client half re-checked against the rc.4 sources; no change needed.
+  - The Web/Desktop clients still run React 19 (`dsh-client-ui-react` declares `^19.3.1`); this
+    plugin only calls `React.createElement`, so none of the removed legacy APIs apply.
+  - `dsh.client` still accepts `platform`, `immediately` and `inject`;
+    `window.__ModuleLoader__.load` still registers `{ id, factory(require) }` and consumes the
+    factory's returned exports. `conversation.session.header.actions` is still a `session`-scoped
+    `list` slot passing no owner props; `useProjection` is still a `SessionStandardProps` member.
+    `ctx.slots.inject(key, cb)` / `ctx.slots.register({ name, id, order }, Component)` are still
+    the contribution API (the rc.4 slots documentation uses this exact slot as its example).
+    `ctx.locale.getLocale()` still returns an immutable snapshot with `active`; all five badge
+    theme variables (`--dsw-alias-border-l1`, `--dsw-alias-bg-layer-1`,
+    `--dsw-alias-label-primary`, `--dsw-alias-label-secondary`, `--dsw-alias-brand-primary`) are
+    still declared by the rc.4 theme.
+- Upgrade guides: the installed rc.4 `docs/upgrade-guide` stops at `v0.3.0-rc.2`. Its four rc.2
+  items (`chat-tools`, `computer-use-skill`, `cua-default-enabled`, `cua-native-cleanup`) and
+  the one rc.1 item (`cua-bundle-retired`) concern the built-in Chat preset, the Computer Use
+  skill offering/defaults, and an old native build directory. This plugin touches none of them:
+  it replaces no preset, registers no skill or CUA/tool row, and has no native build; its `chat`
+  category is a classifier label only. The official GitHub releases `dsh-v0.3.0-rc.3` (CUA
+  enabled by default, CUA preview/input fixes, Chat-mode extra-tool fix) and `dsh-v0.3.0-rc.4`
+  (optional Bash `description`) likewise name no surface this plugin uses. The earlier
+  0.2.2-rc.5 → 0.3.0-alpha.1 findings recorded for 0.1.2 still do not apply.
+- Dependency parity with the installed rc.4 runtime: `zod 4.6.6`, `@deepseek-ai/schemastery
+  3.20.1`, `@deepseek-ai/cosmokit 1.10.1`, `@deepseek-ai/cordis 4.2.1`. `zod` matches exactly.
+  The 3.20.1 schemastery `lib/index.mjs` / `lib/index.cjs` and the 1.10.1 cosmokit
+  `lib/index.js` are byte-identical to the 3.19.0 / 1.9.0 copies this package pins (sha256
+  prefixes `cfcbe46c7416bdb3`, `aca1c1a47c7b6034`, `ba44c0871656e4c7`), so the pins stay
+  unchanged. `cosmokit` is never imported by this package; `cordis` is host-provided.
+- Verified on the real rc.4 desktop runtime (Electron-as-Node, the `0.3.0-rc.4` packages inside
+  `app.asar`), isolated `DSH_HOME`, temp ports, local OpenAI-compatible stub:
+  - `pluginManager/listPlugins` → `include:temperature-anchor`, `enabled: true`,
+    `fiberPhase: active`; `listBundles` for `@local/dsh-temperature-anchor` → `version: "0.1.3"`,
+    `enabled: true`, `installed: true`, one `temperature-anchor` row.
+  - A first turn 「帮我实现一个带 LRU 的缓存类」 sent `temperature: 0.2` to the stub provider and
+    logged the same in `request/header`; a resumed session's unrelated creative turn still sent
+    `0.2` from the projection anchor (`anchorSeq: 8`). A fresh session starting with 「继续」 sent
+    no `temperature` key and logged `applied: false, reason: no-signal`; a resumed session with
+    `allowModels` excluding the stub route also sent no `temperature` key
+    (`applied: false, reason: route`).
+  - `node --test test/classify.test.mjs` (18/18) and `node --check` on the entry, client, all
+    five `src/*.js` and the test file pass. The baseline run on the untouched 0.1.2 dependency
+    state passed the same checks before any edit.
+- Not verified in this release: the rendered badge in a running GUI, a live DeepSeek provider
+  call (temperature effectiveness remains provider/reasoning dependent), and the user's live
+  desktop profile. The desktop profile does not select this bundle; re-enable with
+  `plugin_manager({ action: "set_bundle", target: "@local/dsh-temperature-anchor", enabled: true })`.
+
 ## 0.1.2 — 2026-12-13
 
 Compatibility re-verification for DeepSeek Harness `0.3.0-rc.1`, with an explicit
