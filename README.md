@@ -79,7 +79,7 @@ Checked against the rc.5 sources in the installed `app.asar`; **no runtime code 
   `description`) and `dsh-v0.3.0-rc.5` (the PowerShell tool accepts an omitted `description` at
   execution, and a foreground command that times out into a background job is shown as a generic
   result) also name no surface used here. The rc.5 source delta is confined to `dsh-tool-pwsh`,
-  the terminal-card model of `dsh-client-ui-tool`, tests and version strings; this plugin
+  the terminal-card display of `dsh-client-ui-tool`, tests/docs and version strings; this plugin
   implements neither tool UI nor any shell tool. The earlier 0.2.2-rc.5 → 0.3.0-alpha.1 items
   recorded for 0.1.2 still do not apply.
 

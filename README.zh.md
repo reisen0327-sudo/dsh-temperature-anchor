@@ -67,7 +67,7 @@ semver（`semver 7.8.6`，`includePrerelease: true`）下本来也接受 rc.5；
   修复、Chat 模式多带工具修复）、`dsh-v0.3.0-rc.4`（Bash `description` 可省略）与
   `dsh-v0.3.0-rc.5`（PowerShell 工具执行时允许省略 `description`，前台命令超时转入后台时按
   通用结果展示）同样未点名本插件使用的任何表面。rc.5 的源码增量仅限 `dsh-tool-pwsh`、
-  `dsh-client-ui-tool` 的终端卡片模型、测试与版本号；本插件既不实现工具 UI，也不实现任何
+  `dsh-client-ui-tool` 的终端卡片展示、测试/文档与版本号；本插件既不实现工具 UI，也不实现任何
   shell 工具。0.1.2 已记录过的 0.2.2-rc.5 → 0.3.0-alpha.1 条目不适用结论继续成立。
 
 展示文本仍在 `locale/*.json` 的 `meta` 下（`meta.title`、`meta.description`），插件管理器与设置页
