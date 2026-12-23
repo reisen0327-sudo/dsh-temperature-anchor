@@ -27,13 +27,13 @@ but never reach sampling. See [Known limitations](#known-limitations) for the pe
 
 ## Compatibility
 
-Source-verified against the installed **DeepSeek Harness 0.3.0-rc.4** runtime, and declares
-`engines.dsh: "^0.3.0-rc.4"`. The lower bound copies the running version with its prerelease
-suffix. The previous `^0.3.0-rc.1` range already accepted rc.4 under the host's real semver
+Source-verified against the installed **DeepSeek Harness 0.3.0-rc.5** runtime, and declares
+`engines.dsh: "^0.3.0-rc.5"`. The lower bound copies the running version with its prerelease
+suffix. The previous `^0.3.0-rc.4` range already accepted rc.5 under the host's real semver
 (`semver 7.8.6`, `includePrerelease: true`); this bump is a support-window declaration, and
-kernels older than rc.4 are now refused with `incompatible-version`.
+kernels older than rc.5 are now refused with `incompatible-version`.
 
-Checked against the rc.4 sources in the installed `app.asar`; **no runtime code change was required**:
+Checked against the rc.5 sources in the installed `app.asar`; **no runtime code change was required**:
 
 * **Host** — `ctx.sessionProjections.register()` still returns an awaitable handle whose
   `stateOf(session)` / `readerFor(session)` read the current state. `ProjectionDefinition` still
@@ -59,8 +59,8 @@ Checked against the rc.4 sources in the installed `app.asar`; **no runtime code 
   (`name`, `id`, `order`), and `ctx.locale.getLocale().active` are unchanged. The badge's theme
   tokens (`--dsw-alias-border-l1`, `--dsw-alias-bg-layer-1`, `--dsw-alias-label-primary`,
   `--dsw-alias-label-secondary`, `--dsw-alias-brand-primary`) are all still declared by the
-  rc.4 theme. `conversation.session.panel.indicator` (removed in 0.2.3-alpha.3) is not used.
-* **Dependencies** — rc.4 ships `zod 4.6.6`, `@deepseek-ai/schemastery 3.20.1`,
+  rc.5 theme. `conversation.session.panel.indicator` (removed in 0.2.3-alpha.3) is not used.
+* **Dependencies** — rc.5 ships `zod 4.6.6`, `@deepseek-ai/schemastery 3.20.1`,
   `@deepseek-ai/cosmokit 1.10.1` and `@deepseek-ai/cordis 4.2.1`. This package still pins
   `zod 4.6.6` exactly and `@deepseek-ai/schemastery 3.19.0`: the 3.20.1 and 3.19.0 builds are
   byte-identical (`lib/index.mjs` sha256 `cfcbe46c7416bdb3…`, `lib/index.cjs`
@@ -69,30 +69,37 @@ Checked against the rc.4 sources in the installed `app.asar`; **no runtime code 
   transitive requirement and is never imported here; its 1.10.1 `lib/index.js` is likewise
   byte-identical (`ba44c0871656e4c7…`) to the resolved 1.9.0 copy. `cordis` is host-provided.
   The lockfile is unchanged.
-* **Upgrade guides** — the installed rc.4 `docs/upgrade-guide` ends at `v0.3.0-rc.2`. Its four
+* **Upgrade guides** — the installed rc.5 `docs/upgrade-guide` still ends at `v0.3.0-rc.2`. Its four
   rc.2 items (`chat-tools`, `computer-use-skill`, `cua-default-enabled`, `cua-native-cleanup`)
   and the one rc.1 item (`cua-bundle-retired`) cover the built-in Chat preset, the Computer Use
   skill offer/defaults, and old native build output. None touches this plugin: it replaces no
   preset, registers no skill or CUA/tool row, and has no native build (its `chat` category is a
   classifier label only). The official GitHub releases `dsh-v0.3.0-rc.3` (CUA enabled by default,
-  CUA preview/input fixes, Chat-mode extra-tool fix) and `dsh-v0.3.0-rc.4` (optional Bash
-  `description`) also name no surface used here. The earlier 0.2.2-rc.5 → 0.3.0-alpha.1 items
+  CUA preview/input fixes, Chat-mode extra-tool fix), `dsh-v0.3.0-rc.4` (optional Bash
+  `description`) and `dsh-v0.3.0-rc.5` (the PowerShell tool accepts an omitted `description` at
+  execution, and a foreground command that times out into a background job is shown as a generic
+  result) also name no surface used here. The rc.5 source delta is confined to `dsh-tool-pwsh`,
+  the terminal-card model of `dsh-client-ui-tool`, tests and version strings; this plugin
+  implements neither tool UI nor any shell tool. The earlier 0.2.2-rc.5 → 0.3.0-alpha.1 items
   recorded for 0.1.2 still do not apply.
 
 Locale display text lives under `meta` (`meta.title`, `meta.description`) in `locale/*.json`, which
 is where the Plugin Manager and Settings read it.
 
-0.1.3 was verified on the real rc.4 runtime in an isolated `DSH_HOME` with temp ports and a local
+0.1.4 was verified on the real rc.5 runtime in an isolated `DSH_HOME` with temp ports and a local
 OpenAI-compatible stub: `pluginManager/listPlugins` reports `include:temperature-anchor` as
 `enabled: true`, `fiberPhase: active`, and `listBundles` reports `@local/dsh-temperature-anchor`
-as `version: "0.1.3"`, `enabled: true`, `installed: true`. A first turn
-「帮我实现一个带 LRU 的缓存类」 sent `temperature: 0.2` to the provider and logged the same in
-`request/header`; resuming that session with a creative prompt kept `0.2` from the projection
-(`anchorSeq: 8`); a fresh session starting with 「继续」 and a route-missed resume both sent no
-`temperature`. The rendered badge in a running GUI was not re-verified. The live desktop profile
-still does not select this bundle (an earlier kernel upgrade dropped it from
-`dsh.profile.bundles` while the `link:` dependency remained), so re-enable it with the command
-under [Upgrading DSH](#upgrading-dsh) before a manual check.
+as `version: "0.1.4"`, `enabled: true`, `installed: true`, `availability: "profile"`, with one
+`temperature-anchor` row. A first turn 「帮我实现一个带 LRU 的缓存类」 sent `temperature: 0.2` to
+the provider and logged the same in `request/header` (seq 12, `reason: "initial"`); resuming that
+session with a creative prompt kept `0.2` from the projection (`anchorSeq: 8`, `request/header`
+seq 24, `reason: "resume"`); a fresh session starting with 「继续」 sent no `temperature` key
+(`no-signal`); and resuming the anchored session while the isolated profile temporarily excluded
+the stub route with `allowModels` also sent none (`route`, `request/header` seq 34). The rendered
+badge in a running GUI was not re-verified. The live desktop profile still does not select this
+bundle (an earlier kernel upgrade dropped it from `dsh.profile.bundles` while the `link:`
+dependency remained), so re-enable it with the command under [Upgrading DSH](#upgrading-dsh)
+before a manual check.
 
 ### Upgrading DSH
 

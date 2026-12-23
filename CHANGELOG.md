@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.1.4 — 2026-12-24
+
+Compatibility re-verification for DeepSeek Harness `0.3.0-rc.5` (the installed desktop runtime and
+its `@deepseek-ai/dsh` package both report `0.3.0-rc.5`). No runtime code change was required.
+
+- `package.json`: plugin version `0.1.3` → `0.1.4` (this package's own patch SemVer);
+  `engines.dsh` `^0.3.0-rc.4` → `^0.3.0-rc.5`, copying the running version as the lower bound.
+  The old range already accepted `0.3.0-rc.5` under the host's bundled `semver 7.8.6`
+  (`includePrerelease: true`); `evaluatePluginCompatibility` on rc.5 reports compatible for the
+  final manifest and rejects rc.4. `^0.3.0-rc.5` accepts rc.5, `0.3.0` and 0.3 patch releases and
+  refuses rc.4 and older as well as `0.4.0`. Dependency pins and the lockfile are unchanged.
+- Host/source audit: the official GitHub release `dsh-v0.3.0-rc.5` (2026-12-23) lists only the
+  PowerShell tool's omitted-`description` execution compatibility and the status display for a
+  foreground command that times out into a background job. The GitHub compare
+  `dsh-v0.3.0-rc.4...dsh-v0.3.0-rc.5` has 7 commits; besides the release version bump across
+  manifests, the changes are `dsh-tool-pwsh` (`src/index.ts`), the `dsh-client-ui-tool` terminal
+  card (`terminal-card-model.ts`, `bash-sample.tsx`), tests, docs and snapshots. A file-by-file
+  comparison of the 44 packages extracted from rc.4 against the rc.5 `app.asar` found no other
+  code delta: every shared file is byte-identical apart from `package.json` version/dependency
+  references and the release commit constant in `dsh-client-modules/lib/index.js`
+  (`63fc956` → `2166715`). This plugin implements neither the shell tool nor any tool UI.
+- All 45 rc.4 API assertions still pass against the rc.5 sources: `ctx.sessionProjections.register`
+  and `ProjectionHandle.stateOf` / `readerFor`; `ProjectionDefinition` `init` / `apply` /
+  `stateVersion`; `agent/created`, `agent/disposed`, `agent/pre-step`, `agent/request` and the
+  loop's deep-frozen seed → `llm.prepareCall` + `request/header` path; `temperature` on
+  `LlmCallConfig`; the `conversation.session.header.actions` list slot, `useProjection`,
+  `ctx.slots.inject` / `register`, `window.__ModuleLoader__.load` and the `dsh.client` fields;
+  `ctx.locale.getLocale().active`; and all five badge theme variables. The client module
+  registration contract is unchanged.
+- Dependency parity: rc.5 ships `zod 4.6.6`, `@deepseek-ai/schemastery 3.20.1`,
+  `@deepseek-ai/cosmokit 1.10.1` and `@deepseek-ai/cordis 4.2.1`. The plugin's pinned
+  schemastery 3.19.0, cosmokit 1.9.0 and zod 4.6.6 builds are still byte-identical to the host
+  copies (`lib/index.mjs` sha256 `cfcbe46c7416bdb3…`, `lib/index.cjs`
+  `aca1c1a47c7b6034…`, cosmokit `lib/index.js` `ba44c0871656e4c7…`, zod
+  `v4/classic/index.js` `978a923075be24db…`), so the pins stay unchanged. `cordis` is
+  host-provided.
+- Upgrade guides: the installed rc.5 `docs/upgrade-guide` still ends at `v0.3.0-rc.2` (its rc.1
+  and rc.2 items concern CUA, the built-in Chat preset and native cleanup; the guide has no
+  rc.3/rc.4/rc.5 sections). The rc.3/rc.4 GitHub release notes were already checked for 0.1.3;
+  the rc.5 changes above likewise touch no surface used here.
+- Verified on the real rc.5 runtime in an isolated `DSH_HOME` with temp ports and a local
+  OpenAI-compatible stub (the live desktop profile was not used):
+  - Web host RPC: `pluginManager/listPlugins` reports `include:temperature-anchor` with
+    `enabled: true`, `fiberPhase: active`, `patchId: temperature-anchor`;
+    `pluginManager/listBundles` reports `@local/dsh-temperature-anchor` version `0.1.4`,
+    `enabled: true`, `installed: true`, `availability: "profile"`, exactly one row.
+  - Headless host, all four runs status 0 with empty stderr: (1) first turn
+    「帮我实现一个带 LRU 的缓存类」 sent `temperature: 0.2` to the stub, decision `applied=true`,
+    `reason=anchored`, `band=low`, `category=code`, `anchorSource=pending`, `anchorSeq=0`;
+    session `session-cf00c7b9-ff6c-49ab-8253-783dca0b6e18` logged `temperature: 0.2` in
+    `request/header` seq 12 (`initial`). (2) Resuming that session with
+    「写一个关于时间循环的短篇小说」 still sent `0.2`, decision `anchorSource=projection`,
+    `anchorSeq=8`, header seq 24 (`resume`). (3) Fresh session
+    `session-053b15a7-81f9-4209-be92-d1cb2aeb14d1` starting with 「继续」 sent no `temperature`
+    key, decision `applied=false`, `reason=no-signal`, header seq 12 without `temperature`.
+    (4) Resuming the anchored session while the isolated profile temporarily set `allowModels` to
+    `other/model` sent no `temperature`, decision `applied=false`, `reason=route`,
+    `anchorSource=projection`, `anchorSeq=8`, header seq 34 without `temperature`; the profile
+    patch was restored afterwards.
+  - Unit tests 18/18 pass and `node --check` passes on all seven source files plus the test.
+    The rendered badge in a running GUI was not re-verified.
+
 ## 0.1.3 — 2026-12-18
 
 Compatibility re-verification for DeepSeek Harness `0.3.0-rc.4` (the installed desktop runtime and

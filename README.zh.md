@@ -24,12 +24,12 @@ Harness 组合包：Host 侧插件负责请求决策，Client 侧插件负责渲
 
 ## 兼容性
 
-已对照**本机安装版 DeepSeek Harness 0.3.0-rc.4** 的源码完成核验，并声明
-`engines.dsh: "^0.3.0-rc.4"`：下界按运行版本原样带入预发布后缀。旧的 `^0.3.0-rc.1` 在宿主真实
-semver（`semver 7.8.6`，`includePrerelease: true`）下本来也接受 rc.4；本次上调是支持窗口声明，
-更旧的内核（包括 rc.3）现在会被 `incompatible-version` 拒绝。
+已对照**本机安装版 DeepSeek Harness 0.3.0-rc.5** 的源码完成核验，并声明
+`engines.dsh: "^0.3.0-rc.5"`：下界按运行版本原样带入预发布后缀。旧的 `^0.3.0-rc.4` 在宿主真实
+semver（`semver 7.8.6`，`includePrerelease: true`）下本来也接受 rc.5；本次上调是支持窗口声明，
+更旧的内核（包括 rc.4）现在会被 `incompatible-version` 拒绝。
 
-对照安装版 `app.asar` 内的 rc.4 源码核验，**无需改动任何运行代码**：
+对照安装版 `app.asar` 内的 rc.5 源码核验，**无需改动任何运行代码**：
 
 * **Host** —— `ctx.sessionProjections.register()` 仍返回可 await 的句柄，其 `stateOf(session)` /
   `readerFor(session)` 读取当前状态。`ProjectionDefinition` 仍是 `key`、`stateSchema`、
@@ -51,34 +51,39 @@ semver（`semver 7.8.6`，`includePrerelease: true`）下本来也接受 rc.4；
   `ctx.slots.register`（`name`、`id`、`order`）、`ctx.locale.getLocale().active` 均未变。
   徽标使用的全部主题变量（`--dsw-alias-border-l1`、`--dsw-alias-bg-layer-1`、
   `--dsw-alias-label-primary`、`--dsw-alias-label-secondary`、`--dsw-alias-brand-primary`）
-  仍由 rc.4 主题声明。0.2.3-alpha.3 移除的 `conversation.session.panel.indicator` 本插件从未使用。
-* **依赖** —— rc.4 自带 `zod 4.6.6`、`@deepseek-ai/schemastery 3.20.1`、
+  仍由 rc.5 主题声明。0.2.3-alpha.3 移除的 `conversation.session.panel.indicator` 本插件从未使用。
+* **依赖** —— rc.5 自带 `zod 4.6.6`、`@deepseek-ai/schemastery 3.20.1`、
   `@deepseek-ai/cosmokit 1.10.1`、`@deepseek-ai/cordis 4.2.1`。本包仍锁定 `zod 4.6.6`（完全一致）
   与 `@deepseek-ai/schemastery 3.19.0`：3.20.1 与 3.19.0 的构建产物逐字节相同（`lib/index.mjs`
   sha256 `cfcbe46c7416bdb3…`，`lib/index.cjs` `aca1c1a47c7b6034…`），设置页本来就通过
   `schema.toJSON()` / `new Schema(json)` 跨副本传递 schema。`@deepseek-ai/cosmokit ~1.9.0` 是该
   schemastery 的传递依赖，本包从不 import；其 1.10.1 的 `lib/index.js` 也与解析到的 1.9.0
   逐字节相同（`ba44c0871656e4c7…`）。`cordis` 由 Host 提供。lockfile 不变。
-* **升级指南** —— 安装版 rc.4 的 `docs/upgrade-guide` 只到 `v0.3.0-rc.2`。rc.2 的四个条目
+* **升级指南** —— 安装版 rc.5 的 `docs/upgrade-guide` 仍只到 `v0.3.0-rc.2`。rc.2 的四个条目
   （`chat-tools`、`computer-use-skill`、`cua-default-enabled`、`cua-native-cleanup`）和 rc.1 的
   一个条目（`cua-bundle-retired`）涉及内置 Chat 预设、Computer Use 技能的默认提供 / 开关以及旧原生
   构建产物，均不触及本插件：本插件不替换预设、不注册技能或 CUA / 工具行、也没有原生构建（`chat`
   只是分类器类别名）。官方 GitHub 发布说明 `dsh-v0.3.0-rc.3`（CUA 默认启用、CUA 预览与输入
-  修复、Chat 模式多带工具修复）和 `dsh-v0.3.0-rc.4`（Bash `description` 可省略）同样未点名本插件
-  使用的任何表面。0.1.2 已记录过的 0.2.2-rc.5 → 0.3.0-alpha.1 条目不适用结论继续成立。
+  修复、Chat 模式多带工具修复）、`dsh-v0.3.0-rc.4`（Bash `description` 可省略）与
+  `dsh-v0.3.0-rc.5`（PowerShell 工具执行时允许省略 `description`，前台命令超时转入后台时按
+  通用结果展示）同样未点名本插件使用的任何表面。rc.5 的源码增量仅限 `dsh-tool-pwsh`、
+  `dsh-client-ui-tool` 的终端卡片模型、测试与版本号；本插件既不实现工具 UI，也不实现任何
+  shell 工具。0.1.2 已记录过的 0.2.2-rc.5 → 0.3.0-alpha.1 条目不适用结论继续成立。
 
 展示文本仍在 `locale/*.json` 的 `meta` 下（`meta.title`、`meta.description`），插件管理器与设置页
 从那里读取。
 
-0.1.3 已在隔离 `DSH_HOME`、临时端口和本地 OpenAI 兼容 stub 上对真实 rc.4 运行时验证：
+0.1.4 已在隔离 `DSH_HOME`、临时端口和本地 OpenAI 兼容 stub 上对真实 rc.5 运行时验证：
 `pluginManager/listPlugins` 报 `include:temperature-anchor` 为 `enabled: true`、
-`fiberPhase: active`，`listBundles` 报 `@local/dsh-temperature-anchor` 为 `version: "0.1.3"`、
-`enabled: true`、`installed: true`。首轮「帮我实现一个带 LRU 的缓存类」向供应商发送
-`temperature: 0.2` 且 `request/header` 记录同值；用创作类提示恢复该会话仍从投影保持 `0.2`
-（`anchorSeq: 8`）；新会话首句「继续」与一次路由不匹配的恢复都未发送 `temperature`。运行中 GUI
-的徽标渲染未重新验证。live desktop profile 仍未选中本包（此前一次内核升级把它从
-`dsh.profile.bundles` 丢弃，而 `link:` 依赖仍在），实际核验前请按[升级 DSH 之后](#升级-dsh-之后)
-重新启用。
+`fiberPhase: active`，`listBundles` 报 `@local/dsh-temperature-anchor` 为 `version: "0.1.4"`、
+`enabled: true`、`installed: true`、`availability: "profile"`，且只有一行
+`temperature-anchor`。首轮「帮我实现一个带 LRU 的缓存类」向供应商发送 `temperature: 0.2`，
+`request/header` 记录同值（seq 12，`reason: "initial"`）；用创作类提示恢复该会话仍从投影保持
+`0.2`（`anchorSeq: 8`，`request/header` seq 24，`reason: "resume"`）；新会话首句「继续」未发送
+`temperature`（`no-signal`）；隔离 profile 临时用 `allowModels` 排除 stub 路由后恢复已锚定会话
+也未发送（`route`，`request/header` seq 34）。运行中 GUI 的徽标渲染未重新验证。live desktop
+profile 仍未选中本包（此前一次内核升级把它从 `dsh.profile.bundles` 丢弃，而 `link:` 依赖仍在），
+实际核验前请按[升级 DSH 之后](#升级-dsh-之后)重新启用。
 
 ### 升级 DSH 之后
 
